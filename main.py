@@ -3,7 +3,7 @@ from ollama import chat
 MODEL = "qwen3.8:27b-q4_K_M"
 SYSTEM_PROMPT = "You are a business analyst."
 
-def validate_str(value: str) -> str | None:
+def validate_str(value: object) -> str | None:
     """
     Validates that the input is a non-empty string.
 
@@ -13,8 +13,7 @@ def validate_str(value: str) -> str | None:
     Returns:
         str | None: The validated string if valid, otherwise None.
     """
-    if isinstance(value, str) and value.strip():
-        print (value.strip())
+    if isinstance(value, str):
         return value.strip()
     return None
 
