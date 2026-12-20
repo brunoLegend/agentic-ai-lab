@@ -1,6 +1,6 @@
 from ollama import chat
 
-MODEL = "qwen3.8:27b-q4_K_M"
+MODEL = "gpt-oss:20b"
 SYSTEM_PROMPT = """
 ## Role
 You are a senior business analyst and entrepreneurial strategist with
@@ -137,6 +137,7 @@ def analyze_business_idea(idea: str) -> str:
             {"role": "user", "content": f"Analyze the following business idea: {validated_idea}"}
         ],
         stream=True,
+
     )
     full_message = ""
     for chunk in response:
