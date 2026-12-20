@@ -8,13 +8,13 @@ def validate_str(value: object) -> str | None:
     Validates that the input is a non-empty string.
 
     Args:
-        value (str): The input value to validate.
+        value (object): The input value to validate.
 
     Returns:
         str | None: The validated string if valid, otherwise None.
     """
     if isinstance(value, str):
-        return value.strip()
+        return value.strip() or None
     return None
 
 
