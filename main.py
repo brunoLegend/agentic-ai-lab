@@ -115,37 +115,45 @@ def validate_str(value: object) -> str | None:
 
 
 
-def analyze_business_idea(idea: str) -> str:
+def analyze_business_idea(user_input: str, all_messages: list[dict[str, str]]) -> str:
     """
     Analyzes a business idea and provides feedback.
 
     Args:
-        idea (str): The business idea to analyze.
+        idea (user_input): The business idea to analyze.
 
     Returns:
         str: Feedback on the business idea.
     
     """
-    validated_idea = validate_str(idea)
-    if not validated_idea:
+    validated_user_input = validate_str(user_input)
+    if not validated_user_input:
         return "Invalid business idea provided."
+    
+    
+
+    
+    all_messages.append({"role": "user", "content": f"{validated_user_input}"})
 
     response = chat(
         model=MODEL,
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": f"Analyze the following business idea: {validated_idea}"}
-        ],
+        messages=all_messages,
         stream=True,
-
     )
+
+    
+
+    
+   
     full_message = ""
     for chunk in response:
-       content = chunk.message.content or ""
-       full_message += content
-       print(content, end="", flush=True)
+        content = chunk.message.content or ""
+        full_message += content
+        print(content, end="", flush=True)
 
-       if chunk.done:
+    all_messages.append({"role": "assistant", "content": full_message})
+
+    if chunk.done:
             print(f"\nTotal time: {chunk.total_duration / 1e9:.2f}s")
             print(f"Load time: {chunk.load_duration / 1e9:.2f}s")
             print(f"Generated tokens: {chunk.eval_count}")
@@ -154,6 +162,12 @@ def analyze_business_idea(idea: str) -> str:
     return full_message
 
 if __name__ == "__main__":
-    business_idea = input("Enter your business idea: ")
-    feedback = analyze_business_idea(business_idea)
+    all_messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    while True:
+        user_input = input("Enter your business idea: ")
+        if user_input.strip().lower() == "exit":
+                print("Exiting the analysis.")
+                break
+        print("agent memory:", all_messages)
+        feedback = analyze_business_idea(user_input,all_messages)
  
