@@ -141,7 +141,6 @@ def analyze_business_idea(user_input: str, all_messages: list[dict[str, str]]) -
     """
     validated_user_input = validate_str(user_input)
     if not validated_user_input:
-        all_messages.pop()
         return None  # Return None if the input is invalid
     
     
@@ -165,6 +164,7 @@ def analyze_business_idea(user_input: str, all_messages: list[dict[str, str]]) -
         #Validate JSON
         agent_response = AgentResponse.model_validate_json(full_message)
     except ValidationError as e: 
+        all_messages.pop()
         print(f"Error validating JSON: {e}")
         return None
 
