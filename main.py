@@ -1,6 +1,8 @@
 from ollama import chat
 from pydantic import BaseModel, ValidationError
 from typing import Literal
+from agent import run_agent
+from tools import calculate_monthly_revenue, calculate_monthly_profit, calculate_annual_profit
 
 class AgentResponse(BaseModel):
      action: Literal["clarify", "analyze"]
@@ -112,6 +114,13 @@ Prioritize accuracy, intellectual honesty, and actionable insights
 over response length.
 """
 
+available_tools = {
+    "calculate_monthly_revenue": calculate_monthly_revenue,
+    "calculate_monthly_profit": calculate_monthly_profit,
+    "calculate_annual_profit": calculate_annual_profit,
+}
+
+
 def validate_str(value: object) -> str | None:
     """
     Validates that the input is a non-empty string.
@@ -145,26 +154,33 @@ def analyze_business_idea(user_input: str, all_messages: list[dict[str, str]]) -
     
     
 
-    
+    previous_length = len(all_messages)
     all_messages.append({"role": "user", "content": f"{validated_user_input}"})
 
-    response = chat(
-        model=MODEL,
-        messages=all_messages,
-        format=AgentResponse.model_json_schema(),
-        stream=False,
-    )
+    try:
+        agent_response = run_agent(model=MODEL, messages=all_messages, available_tools=available_tools, max_iterations=10, output_format=AgentResponse.model_json_schema())
+    except Exception as e:
+        #Removes last added messages from agent memory that went bad
+        del all_messages[previous_length:]
+        print(f"Error running agent: {e}")
+        return None
+    if agent_response is None:
+         #Removes last added messages from agent memory that went bad
+        del all_messages[previous_length:]
+        print("Agent did not produce a final response.")
+        return None
 
-    
-
-    #Json Str
-    full_message = response.message.content or ""
+    #Agent Response message  should have format:
+    #action: Literal["clarify", "analyze"]
+            #message: str
+    print("Agent response:", agent_response)
 
     try:
         #Validate JSON
-        agent_response = AgentResponse.model_validate_json(full_message)
+        agent_response = AgentResponse.model_validate_json(agent_response.message.content or "")
     except ValidationError as e: 
-        all_messages.pop()
+        del all_messages[previous_length:]
+        print("Agent did not produce a final response.")
         print(f"Error validating JSON: {e}")
         return None
 
@@ -177,7 +193,7 @@ def analyze_business_idea(user_input: str, all_messages: list[dict[str, str]]) -
         print("Business analysis:")
         print(agent_response.message)
 
-    all_messages.append({"role": "assistant", "content": full_message})
+    
     '''
     full_message = ""
     for chunk in response:
