@@ -3,6 +3,8 @@ from pydantic import BaseModel, ValidationError
 from typing import Literal
 from agent import run_agent
 from tools import calculate_monthly_revenue, calculate_monthly_profit, calculate_annual_profit
+from state import AgentState
+
 
 class AgentResponse(BaseModel):
      action: Literal["clarify", "analyze"]
@@ -151,14 +153,14 @@ def analyze_business_idea(user_input: str, all_messages: list[dict[str, str]]) -
     validated_user_input = validate_str(user_input)
     if not validated_user_input:
         return None  # Return None if the input is invalid
-    
+    state = AgentState(objective=validated_user_input)
     
 
     previous_length = len(all_messages)
     all_messages.append({"role": "user", "content": f"{validated_user_input}"})
 
     try:
-        agent_response = run_agent(model=MODEL, messages=all_messages, available_tools=available_tools, max_iterations=10, output_format=AgentResponse.model_json_schema())
+        agent_response = run_agent(model=MODEL, messages=all_messages, available_tools=available_tools, state=state, max_iterations=10, response_model=AgentResponse)
     except Exception as e:
         #Removes last added messages from agent memory that went bad
         del all_messages[previous_length:]
