@@ -22,3 +22,7 @@ __pycache__/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# Agent conversation memory
+sessions/
+memory.json

@@ -2,6 +2,7 @@ from ollama import chat, ChatResponse
 from pydantic import ValidationError,BaseModel
 
 from state import AgentState
+from context import monitor_context
 
 
 def run_agent(model: str, messages: list, available_tools: dict, state: AgentState, max_iterations: int = 10, response_model:type[BaseModel] | None = None) -> ChatResponse | None:
@@ -25,18 +26,22 @@ def run_agent(model: str, messages: list, available_tools: dict, state: AgentSta
             #print(f"Iteration {iteration }:", response.message.content)
             messages.append(response.message)
 
+            monitor_context(response,4096)
             
             #If no more tool called
             if not response.message.tool_calls:
 
                 if response_model is None:
                     state.status = "completed"
+                   
                     return response  # Return messages if there are no tool calls
                 
                 #and there is a structured output model to validate against
                 try: 
                     response_model.model_validate_json(response.message.content or "")
                     state.status = "completed"
+                   
+                  
                     return response  # try to valide
                 except ValidationError as e:
                     messages.pop()  # Remove the invalid response from messages
@@ -65,6 +70,8 @@ def run_agent(model: str, messages: list, available_tools: dict, state: AgentSta
                         )
                         messages.append(message_recover.message)
                         state.status = "completed"
+                        
+                        monitor_context(response,4096)
                         return message_recover
                     except Exception as e:
                         print(f"Error during re-prompting: {e}")

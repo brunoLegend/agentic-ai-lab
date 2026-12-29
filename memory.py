@@ -17,6 +17,8 @@ def save_memory(messages: list,session_id: str) -> None:
             serialized_messages.append(message)
         else:
             serialized_messages.append(message.model_dump(mode="json",exclude_none=True))
+    serialized_messages = [message for message in serialized_messages if message.get("role") != "system"]
+    
     file_path=Path("sessions")/f"{session_id}.json"
     print ("saving session info into",file_path)
     file_path.parent.mkdir(exist_ok=True)
