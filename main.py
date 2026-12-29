@@ -5,6 +5,8 @@ from agent import run_agent
 from tools import calculate_monthly_revenue, calculate_monthly_profit, calculate_annual_profit
 from state import AgentState
 from memory import save_memory,load_memory
+import uuid
+from pathlib import Path
 
 
 class AgentResponse(BaseModel):
@@ -216,8 +218,29 @@ def analyze_business_idea(user_input: str, all_messages: list[dict[str, str]]) -
     return agent_response
 
 if __name__ == "__main__":
-    
-    all_messages = load_memory()
+    while True:
+        session_id= input("Enter session ID (empty if new session)").strip()
+        if not session_id:
+       
+            session_id = str(uuid.uuid4())
+            break
+        
+        else:
+            try:
+                #validate session ID format
+                uuid.UUID(session_id)
+            except ValueError as e:
+                print ("invalid session ID try again")
+                continue
+
+        #check if session exists
+        file_path = Path("sessions") / f"{session_id}.json"
+        if file_path.exists():
+            break
+        print("Session dont exist")
+
+    print("Welcome, your session is:", session_id)
+    all_messages = load_memory(session_id)
     if not all_messages:
         all_messages = [{"role": "system", "content": SYSTEM_PROMPT}]
 
@@ -229,4 +252,4 @@ if __name__ == "__main__":
         
         feedback = analyze_business_idea(user_input,all_messages)
         if feedback:
-            save_memory(all_messages)
+            save_memory(all_messages,session_id)
