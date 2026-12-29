@@ -41,7 +41,7 @@ def run_agent(model: str, messages: list, available_tools: dict, state: AgentSta
                 except ValidationError as e:
                     messages.pop()  # Remove the invalid response from messages
                     #If format not valid, because model does not follow the instructions, we ask to to generate again
-                    print(f"Validation error: {e}")
+                    print(f"Validation error return format: {e}")
                     
                     try:
                         

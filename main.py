@@ -4,6 +4,7 @@ from typing import Literal
 from agent import run_agent
 from tools import calculate_monthly_revenue, calculate_monthly_profit, calculate_annual_profit
 from state import AgentState
+from memory import save_memory,load_memory
 
 
 class AgentResponse(BaseModel):
@@ -215,7 +216,11 @@ def analyze_business_idea(user_input: str, all_messages: list[dict[str, str]]) -
     return agent_response
 
 if __name__ == "__main__":
-    all_messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    
+    all_messages = load_memory()
+    if not all_messages:
+        all_messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+
     while True:
         user_input = input("Enter your business idea: ")
         if user_input.strip().lower() == "exit":
@@ -223,4 +228,5 @@ if __name__ == "__main__":
                 break
         
         feedback = analyze_business_idea(user_input,all_messages)
- 
+        if feedback:
+            save_memory(all_messages)
