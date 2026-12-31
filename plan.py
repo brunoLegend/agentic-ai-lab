@@ -20,14 +20,45 @@ class Plan (BaseModel):
             else: 
                 return "running"
 
+
+
+
+
     @model_validator(mode="after")                       
     def validate_tasks(self) :
 
-        task_ids =  {task.id for task in self.tasks}
+        task_map = {task.id: task for task in self.tasks}
+        if len(task_map) != len(self.tasks):
+            raise ValueError("Duplicate task IDs detected")
+        
+        visiting = set()
+        visited =  set()
+
+        
 
         for task in self.tasks:
-             for dependency in task.dependencies:
+             
+            for dependency in task.dependencies:
                   
-                  if dependency not in task_ids or dependency==task.id:
-                   raise ValueError("Invalid task dependency")                       
+                if dependency not in task_map or dependency==task.id:
+                   raise ValueError("Invalid task dependency")   
+        
+        for task in self.tasks:
+            visit(task,visiting,visited, task_map)                    
         return self
+
+def visit(task: Task, visiting: set[str], visited: set[str],task_map: dict[str,Task]) -> None:
+   
+  
+    if task.id in visiting:
+        raise ValueError(f"Circular dependency detected: {task.id}")
+    if task.id in visited:
+        return
+   
+    visiting.add(task.id)
+   
+
+    for dependency in task.dependencies:     
+        visit(task_map[dependency],visiting,visited,task_map)
+    visited.add(task.id) 
+    visiting.remove(task.id)
