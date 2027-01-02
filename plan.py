@@ -19,6 +19,27 @@ class Plan (BaseModel):
                 return "pending"
             else: 
                 return "running"
+    
+    def get_ready_tasks(self) ->list[Task]:
+
+        task_map = {task.id: task for task in self.tasks}
+        ready_tasks =[]
+
+        for task in self.tasks:
+            if task.execution_status == "pending" and all(task_map[dependency].execution_status=="completed" for dependency in task.dependencies):
+                ready_tasks.append(task)
+
+        return ready_tasks
+
+    def get_dependency_results(self, task: Task) -> dict [str,str | None]:
+        #task_id ->dependency
+        dependency_results = {}
+
+        task_map = {task.id: task for task in self.tasks}
+
+        for dependency in task.dependencies:
+            dependency_results[dependency]=task_map[dependency].result
+        return dependency_results
 
 
 
@@ -62,3 +83,4 @@ def visit(task: Task, visiting: set[str], visited: set[str],task_map: dict[str,T
         visit(task_map[dependency],visiting,visited,task_map)
     visited.add(task.id) 
     visiting.remove(task.id)
+
